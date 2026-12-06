@@ -60,3 +60,10 @@ export function formatDuration(min: number): string {
   if (h === 0) return `${m} min`;
   return m === 0 ? `${h} hr` : `${h} hr ${m} min`;
 }
+
+/** Price label as the stylist publishes it: "$150.00", "$80.00+", "Free" or "Price varies". */
+export function formatPrice(service: { priceCents: number; priceType: "fixed" | "from" | "varies" }): string {
+  if (service.priceType === "varies") return "Price varies";
+  if (service.priceCents === 0) return "Free";
+  return formatMoney(service.priceCents) + (service.priceType === "from" ? "+" : "");
+}

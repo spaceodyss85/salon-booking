@@ -14,6 +14,8 @@ export interface BookingSplit {
   shares: StylistShare[];
   totalCents: number;
   platformFeeCents: number;
+  /** True when a service has a starting or variable price, so the final amount may be higher. */
+  isEstimate: boolean;
 }
 
 /**
@@ -37,5 +39,6 @@ export function splitBooking(services: Service[], feeBps: number): BookingSplit 
     shares,
     totalCents: shares.reduce((sum, s) => sum + s.subtotalCents, 0),
     platformFeeCents: shares.reduce((sum, s) => sum + s.platformFeeCents, 0),
+    isEstimate: services.some((s) => s.priceType !== "fixed"),
   };
 }

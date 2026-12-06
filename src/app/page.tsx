@@ -1,9 +1,7 @@
 import Link from "next/link";
 import { SALON } from "@/lib/config";
 import { servicesFor, stylists } from "@/lib/data";
-import { formatDuration, formatMoney } from "@/lib/dates";
-
-const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+import { formatDuration, formatPrice } from "@/lib/dates";
 
 export default function Home() {
   return (
@@ -11,11 +9,14 @@ export default function Home() {
       <section className="space-y-2">
         <h1 className="text-3xl font-semibold tracking-tight">{SALON.name}</h1>
         <p className="text-muted">{SALON.tagline}</p>
+        <p className="text-sm text-muted">
+          {SALON.address} · {SALON.hours}
+        </p>
       </section>
 
       <section className="grid gap-6 md:grid-cols-2">
         {stylists.map((stylist) => {
-          const days = DAY_NAMES.filter((_, i) => stylist.hours[i as keyof typeof stylist.hours] !== null);
+          const list = servicesFor(stylist.id);
           return (
             <article key={stylist.id} className="rounded-2xl border border-line bg-white p-5">
               <div className="mb-4 flex items-start gap-3">
@@ -23,30 +24,48 @@ export default function Home() {
                   {stylist.name[0]}
                 </div>
                 <div>
-                  <h2 className="text-lg font-semibold">{stylist.name}</h2>
+                  <h2 className="text-lg font-semibold">{stylist.fullName}</h2>
                   <p className="text-sm text-muted">{stylist.bio}</p>
-                  <p className="mt-1 text-xs text-muted">Works {days.join(", ")}</p>
                 </div>
               </div>
-              <ul className="divide-y divide-line">
-                {servicesFor(stylist.id).map((service) => (
-                  <li key={service.id} className="flex items-center justify-between gap-3 py-2">
-                    <div>
-                      <div className="font-medium">{service.name}</div>
-                      <div className="text-xs text-muted">{formatDuration(service.durationMin)}</div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="text-sm">{formatMoney(service.priceCents)}</span>
+              {list.length === 0 ? (
+                <p className="rounded-xl bg-accent-soft p-3 text-sm text-muted">Online booking coming soon.</p>
+              ) : (
+                <details className="group">
+                  <summary className="flex cursor-pointer list-none items-center justify-between text-sm">
+                    <span className="text-muted">{list.length} services</span>
+                    <span className="flex items-center gap-3">
+                      <span className="text-accent group-open:hidden">Show prices</span>
+                      <span className="hidden text-accent group-open:inline">Hide prices</span>
                       <Link
-                        href={`/book?services=${service.id}`}
-                        className="rounded-full border border-accent px-3 py-1 text-xs font-medium text-accent hover:bg-accent-soft"
+                        href={`/book?stylist=${stylist.id}`}
+                        className="rounded-full bg-accent px-3 py-1 text-xs font-medium text-white hover:opacity-90"
                       >
-                        Book
+                        Book {stylist.name}
                       </Link>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+                    </span>
+                  </summary>
+                  <ul className="mt-3 divide-y divide-line">
+                    {list.map((service) => (
+                      <li key={service.id} className="flex items-center justify-between gap-3 py-2">
+                        <div>
+                          <div className="font-medium">{service.name}</div>
+                          <div className="text-xs text-muted">{formatDuration(service.durationMin)}</div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="whitespace-nowrap text-sm">{formatPrice(service)}</span>
+                          <Link
+                            href={`/book?services=${service.id}`}
+                            className="rounded-full border border-accent px-3 py-1 text-xs font-medium text-accent hover:bg-accent-soft"
+                          >
+                            Book
+                          </Link>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </article>
           );
         })}

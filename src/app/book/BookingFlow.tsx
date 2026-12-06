@@ -3,8 +3,8 @@
 import { useMemo, useState } from "react";
 import { findSlots, planSequence } from "@/lib/availability";
 import { SALON } from "@/lib/config";
-import { getService, servicesFor, stylists } from "@/lib/data";
-import { addDays, formatDate, formatDuration, formatMoney, formatTime } from "@/lib/dates";
+import { bookableStylists, getService, servicesFor, stylists } from "@/lib/data";
+import { addDays, formatDate, formatDuration, formatMoney, formatPrice, formatTime } from "@/lib/dates";
 import { splitBooking } from "@/lib/fees";
 import type { DateString, Minutes, Service } from "@/lib/types";
 
@@ -12,11 +12,17 @@ type Step = "services" | "time" | "details" | "done";
 
 interface Props {
   initialServiceIds: string[];
+  initialStylistId?: string;
   today: DateString;
   nowMinutes: Minutes;
 }
 
-export function BookingFlow({ initialServiceIds, today, nowMinutes }: Props) {
+export function BookingFlow({ initialServiceIds, initialStylistId, today, nowMinutes }: Props) {
+  const bookable = bookableStylists();
+  const firstStylist = [initialStylistId, getService(initialServiceIds[0] ?? "")?.stylistId].find((id) =>
+    bookable.some((s) => s.id === id),
+  );
+  const [filter, setFilter] = useState<string>(firstStylist ?? bookable[0].id);
   const [step, setStep] = useState<Step>(initialServiceIds.length ? "time" : "services");
   const [serviceIds, setServiceIds] = useState<string[]>(initialServiceIds);
   const [date, setDate] = useState<DateString | null>(null);
@@ -57,6 +63,7 @@ export function BookingFlow({ initialServiceIds, today, nowMinutes }: Props) {
 
   const totalMinutes = selected.reduce((sum, s) => sum + s.durationMin, 0);
   const totalCents = selected.reduce((sum, s) => sum + s.priceCents, 0);
+  const isEstimate = selected.some((s) => s.priceType !== "fixed");
 
   return (
     <div className="space-y-6">
@@ -71,9 +78,29 @@ export function BookingFlow({ initialServiceIds, today, nowMinutes }: Props) {
           </p>
           <div className="grid gap-4 md:grid-cols-[1fr_18rem]">
             <div className="space-y-4">
-              {stylists.map((stylist) => (
+              <div className="flex flex-wrap gap-2" role="tablist" aria-label="Stylists">
+                {bookable.map((s) => {
+                  const count = selected.filter((x) => x.stylistId === s.id).length;
+                  return (
+                    <button
+                      key={s.id}
+                      role="tab"
+                      aria-selected={filter === s.id}
+                      onClick={() => setFilter(s.id)}
+                      className={`rounded-full border px-3 py-1 text-sm ${
+                        filter === s.id ? "border-accent bg-accent text-white" : "border-line bg-white hover:border-accent"
+                      }`}
+                    >
+                      {s.name}
+                      {count > 0 && ` · ${count}`}
+                    </button>
+                  );
+                })}
+              </div>
+              {bookable.filter((s) => s.id === filter).map((stylist) => (
                 <div key={stylist.id} className="rounded-2xl border border-line bg-white p-4">
-                  <h2 className="mb-2 font-semibold">{stylist.name}</h2>
+                  <h2 className="font-semibold">{stylist.fullName}</h2>
+                  <p className="mb-3 text-sm text-muted">{stylist.bio}</p>
                   <ul className="space-y-2">
                     {servicesFor(stylist.id).map((s) => {
                       const on = serviceIds.includes(s.id);
@@ -91,7 +118,8 @@ export function BookingFlow({ initialServiceIds, today, nowMinutes }: Props) {
                               <span className="text-xs text-muted">{formatDuration(s.durationMin)}</span>
                             </span>
                             <span className="text-sm">
-                              {formatMoney(s.priceCents)} {on ? "✓" : "+"}
+                              {formatPrice(s)}{" "}
+                              <span className="ml-2 text-xs font-medium text-accent">{on ? "Added ✓" : "Add"}</span>
                             </span>
                           </button>
                         </li>
@@ -131,7 +159,10 @@ export function BookingFlow({ initialServiceIds, today, nowMinutes }: Props) {
                 <div className="border-t border-line pt-3 text-sm">
                   <div className="flex justify-between">
                     <span>{formatDuration(totalMinutes)}</span>
-                    <span className="font-semibold">{formatMoney(totalCents)}</span>
+                    <span className="font-semibold">
+                      {isEstimate && "from "}
+                      {formatMoney(totalCents)}
+                    </span>
                   </div>
                 </div>
               )}
@@ -286,6 +317,11 @@ export function BookingFlow({ initialServiceIds, today, nowMinutes }: Props) {
   );
 }
 
+function shareLabel(services: Service[], cents: number) {
+  if (services.every((s) => s.priceType === "varies")) return "Price varies";
+  return (services.some((s) => s.priceType !== "fixed") ? "from " : "") + formatMoney(cents);
+}
+
 function stylistName(s: Service) {
   return stylists.find((x) => x.id === s.stylistId)?.name ?? "";
 }
@@ -357,12 +393,15 @@ function Summary({
                 <span className="text-xs text-muted"> · pay at appointment</span>
               )}
             </span>
-            <span>{formatMoney(share.subtotalCents)}</span>
+            <span>{shareLabel(share.services, share.subtotalCents)}</span>
           </div>
         ))}
         <div className="flex justify-between pt-1 font-semibold">
           <span>Total</span>
-          <span>{formatMoney(split.totalCents)}</span>
+          <span>
+            {split.isEstimate && "from "}
+            {formatMoney(split.totalCents)}
+          </span>
         </div>
       </div>
       {showSplit && (
@@ -390,6 +429,7 @@ function Summary({
           </table>
           <p className="mt-2 text-xs text-muted">
             Salon fee is {SALON.platformFeeBps / 100}% of each charge, before card processing fees.
+            {split.isEstimate && " Starting or variable prices are confirmed at the appointment, so final amounts may be higher."}
           </p>
         </details>
       )}

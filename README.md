@@ -6,11 +6,21 @@ own calendar and payments, and the salon owner receives a 5% platform fee.
 
 ## Status: build step 1
 
-- Sample stylists and services in `src/lib/data.ts` (placeholders: Maya, Jordan, Stella).
+- Real House of Reagan roster in `src/lib/data.ts`: all 10 chair renters, with
+  services, durations and prices copied from each stylist's public booking page
+  (December 2026). Alexa, Konnor, Michael and Iris have no public price list
+  yet, so they show "Online booking coming soon".
 - Booking flow at `/book`: pick services from several stylists, reorder them,
   choose a day and time, enter details, see the confirmation and payment split.
-- Availability is hard-coded sample data (`sampleBusy` in `src/lib/availability.ts`).
+- Hours are the salon's 9am–9pm every day. Busy times are sample data
+  (`sampleBusy` in `src/lib/availability.ts`) until calendars are connected.
 - Nothing is saved or charged yet.
+
+| Stylist | Booking platform today |
+| --- | --- |
+| Reagan, Disco, Danny, Steph | Square |
+| Stella, Lindsey | GlossGenius |
+| Alexa, Konnor, Michael, Iris | Not public (Instagram or email) |
 
 Next steps from the project plan: Square OAuth and availability sync, Google
 Calendar sync for Stella, all-or-nothing reservations, Square checkout with the

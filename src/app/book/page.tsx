@@ -1,6 +1,6 @@
 import { BookingFlow } from "./BookingFlow";
 import { SALON } from "@/lib/config";
-import { getService } from "@/lib/data";
+import { getService, getStylist } from "@/lib/data";
 import { nowIn } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
@@ -8,9 +8,9 @@ export const dynamic = "force-dynamic";
 export default async function BookPage({
   searchParams,
 }: {
-  searchParams: Promise<{ services?: string }>;
+  searchParams: Promise<{ services?: string; stylist?: string }>;
 }) {
-  const { services } = await searchParams;
+  const { services, stylist } = await searchParams;
   const initialServiceIds = (services ?? "")
     .split(",")
     .filter((id) => getService(id) !== undefined);
@@ -19,5 +19,12 @@ export default async function BookPage({
   // server agree on which slots are already in the past.
   const now = nowIn(SALON.timeZone);
 
-  return <BookingFlow initialServiceIds={initialServiceIds} today={now.date} nowMinutes={now.minutes} />;
+  return (
+    <BookingFlow
+      initialServiceIds={initialServiceIds}
+      initialStylistId={stylist && getStylist(stylist) ? stylist : undefined}
+      today={now.date}
+      nowMinutes={now.minutes}
+    />
+  );
 }

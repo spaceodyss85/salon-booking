@@ -10,14 +10,16 @@ export interface Interval {
 }
 
 /** Where a stylist's real calendar lives. */
-export type Platform = "square" | "glossgenius";
+export type Platform = "square" | "glossgenius" | "unknown";
 
 /** Working hours per weekday, 0 = Sunday … 6 = Saturday. null = day off. */
 export type WeeklyHours = Record<0 | 1 | 2 | 3 | 4 | 5 | 6, Interval | null>;
 
 export interface Stylist {
   id: string;
+  /** Short name used in the booking flow. */
   name: string;
+  fullName: string;
   bio: string;
   platform: Platform;
   hours: WeeklyHours;
@@ -28,8 +30,10 @@ export interface Service {
   stylistId: string;
   name: string;
   durationMin: number;
-  /** Price in cents to avoid floating-point money. */
+  /** Price in cents to avoid floating-point money. 0 when the price varies. */
   priceCents: number;
+  /** fixed = exact price; from = starting price; varies = quoted at the appointment. */
+  priceType: "fixed" | "from" | "varies";
 }
 
 /** One appointment inside a booking group, placed back to back. */
